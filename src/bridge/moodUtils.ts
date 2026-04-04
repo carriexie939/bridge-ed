@@ -1,38 +1,49 @@
 import type { StudentMoodKind } from '@/data/entity/student-mood-backend';
 
+export const MOOD_LEVEL_PLEASANT = [10, 30, 50, 70, 90] as const;
+
 export function moodSpectrumLabel(v: number): string {
   const n = Number(v);
-  if (n <= 15) return 'Very unpleasant';
-  if (n <= 35) return 'Unpleasant';
-  if (n <= 65) return 'Neutral';
-  if (n <= 85) return 'Pleasant';
+  if (n <= 20) return 'Very unpleasant';
+  if (n <= 40) return 'Unpleasant';
+  if (n <= 60) return 'Neutral';
+  if (n <= 80) return 'Pleasant';
   return 'Very pleasant';
+}
+
+export function moodLevelFromPleasant(pleasant: number): number {
+  const n = Math.max(0, Math.min(100, Math.round(Number(pleasant))));
+  if (n <= 20) return 0;
+  if (n <= 40) return 1;
+  if (n <= 60) return 2;
+  if (n <= 80) return 3;
+  return 4;
 }
 
 /** Map slider 0–100 → persisted `StudentMoodKind` (five buckets). */
 export function pleasantToStudentMoodKind(pleasant: number): StudentMoodKind {
   const n = Number(pleasant);
-  if (n <= 20) return 'tired';
-  if (n <= 40) return 'neutral';
-  if (n <= 60) return 'okay';
-  if (n <= 80) return 'happy';
-  return 'excited';
+  if (n <= 20) return 'very_unpleasant';
+  if (n <= 40) return 'unpleasant';
+  if (n <= 60) return 'neutral';
+  if (n <= 80) return 'pleasant';
+  return 'very_pleasant';
 }
 
 const MOOD_KIND_EMOJI: Record<StudentMoodKind, string> = {
-  okay: '🙂',
-  happy: '😄',
+  very_unpleasant: '😣',
+  unpleasant: '😕',
   neutral: '😐',
-  tired: '😕',
-  excited: '😄',
+  pleasant: '🙂',
+  very_pleasant: '😄',
 };
 
 const MOOD_KIND_LABEL: Record<StudentMoodKind, string> = {
-  okay: 'Okay',
-  happy: 'Happy',
+  very_unpleasant: 'Very unpleasant',
+  unpleasant: 'Unpleasant',
   neutral: 'Neutral',
-  tired: 'Tired',
-  excited: 'Excited',
+  pleasant: 'Pleasant',
+  very_pleasant: 'Very pleasant',
 };
 
 export function studentMoodKindEmoji(kind: StudentMoodKind): string {

@@ -64,6 +64,8 @@ interface BridgeContextValue {
   selectedInboxId: string | null;
   setSelectedInboxId: Dispatch<SetStateAction<string | null>>;
   pushTeacherReport: (title: string, body: string, toStudents: boolean, toParents: boolean) => void;
+  /** Parent sees the card under Knowledge only (not Messages); refreshes list + AI thread seed. */
+  pushLearningCardToParentChat: (card: LearningCardItem) => void;
   /** Parent (or teacher “preview as parent”): open AI chat for a learning card in Knowledge. */
   openKnowledgeFromCard: (card: LearningCardItem) => void;
   appendChatMessage: (threadId: string, msg: ThreadMessage) => void;
@@ -78,7 +80,7 @@ interface BridgeContextValue {
   openModal: (m: ModalState) => void;
   closeModal: () => void;
   showToolDemo: (title: string, body: string) => void;
-  showGeneric: (title: string, body: string) => void;
+  showGeneric: (title: string, body: string, headline?: string) => void;
   getHints: () => { ai: string; chat: string; mood: string; dashboard?: string; knowledge?: string };
   /** Bump when learning cards change in storage so dashboards refetch. */
   learningCardsEpoch: number;
@@ -293,6 +295,14 @@ export function BridgeProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const pushLearningCardToParentChat = useCallback(
+    (card: LearningCardItem) => {
+      seedKnowledgeThreadIfEmpty(card);
+      setLearningCardsEpoch((n) => n + 1);
+    },
+    [seedKnowledgeThreadIfEmpty],
+  );
+
   const openKnowledgeFromCard = (card: LearningCardItem) => {
     const id = card.threadId;
     seedKnowledgeThreadIfEmpty(card);
@@ -328,8 +338,12 @@ export function BridgeProvider({ children }: { children: ReactNode }) {
 
   const openModal = (m: ModalState) => setModal(m);
   const closeModal = () => setModal({ type: 'none' });
-  const showGeneric = (title: string, body: string) => {
-    setModal({ type: 'generic', title, body });
+  const showGeneric = (title: string, body: string, headline?: string) => {
+    setModal(
+      headline !== undefined
+        ? { type: 'generic', title, body, headline }
+        : { type: 'generic', title, body },
+    );
   };
   const showToolDemo = (title: string, body: string) => {
     showGeneric(title, body);
@@ -355,6 +369,7 @@ export function BridgeProvider({ children }: { children: ReactNode }) {
     selectedKnowledgeThreadId,
     setSelectedKnowledgeThreadId,
     pushTeacherReport,
+    pushLearningCardToParentChat,
     openKnowledgeFromCard,
     appendChatMessage,
     appendKnowledgeMessage,

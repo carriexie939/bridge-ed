@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useBridge } from '@/bridge/BridgeContext';
+import { ChatLearningCardMessage } from '@/bridge/components/ChatLearningCardMessage';
 import { Button } from '@/bridge/components/ui/Button';
 import { Composer } from '@/bridge/components/ui/Composer';
 import { PanelHeader } from '@/bridge/components/ui/PanelHeader';
@@ -120,9 +121,20 @@ export function ChatPanel({ active }: { active: boolean }) {
               <p className="panel__hint">No messages in this thread (demo).</p>
             ) : (
               msgs.map((m, idx) => (
-                <div key={`${idx}-${m.who}`} className={cx('msg', m.type === 'out' ? 'msg--out' : 'msg--in')}>
+                <div
+                  key={`${idx}-${m.who}-${m.learningCard?.id ?? ''}`}
+                  className={cx(
+                    'msg',
+                    m.type === 'out' ? 'msg--out' : 'msg--in',
+                    m.learningCard && 'msg--learning-card',
+                  )}
+                >
                   <div className="msg__who">{m.who}</div>
-                  <div style={{ whiteSpace: 'pre-wrap' }}>{m.text}</div>
+                  {m.learningCard ? (
+                    <ChatLearningCardMessage card={m.learningCard} />
+                  ) : (
+                    <div style={{ whiteSpace: 'pre-wrap' }}>{m.text}</div>
+                  )}
                 </div>
               ))
             )}

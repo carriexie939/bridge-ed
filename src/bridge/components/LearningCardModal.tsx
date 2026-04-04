@@ -14,7 +14,7 @@ import { FieldTextArea } from '@/bridge/components/ui/FieldTextArea';
 import { FieldTextInput } from '@/bridge/components/ui/FieldTextInput';
 import { useBridge } from '@/bridge/BridgeContext';
 import { cx } from '@/bridge/cx';
-import type { LearningCardCreatePayload, LearningCardTonightAction } from '@/bridge/types';
+import type { LearningCardCreatePayload, LearningCardItem, LearningCardTonightAction } from '@/bridge/types';
 import {
   LEARNING_CARD_TONIGHT_ACTION_PRESETS,
   LEARNING_CARD_TONIGHT_PRESET_LABELS,
@@ -22,6 +22,7 @@ import {
 import { getDataLayer } from '@/data';
 import {
   HARDCODED_LEARNING_CARD_AUTHOR_USER_ID,
+  learningCardBackendToItem,
   learningCardCreatePayloadToBackend,
 } from '@/data/learning-card-mappers';
 
@@ -79,8 +80,8 @@ export function LearningCardModal({
   onSaved,
 }: {
   onClose: () => void;
-  /** Called after a card is persisted. */
-  onSaved?: () => void;
+  /** Called after a card is persisted with the saved card for preview. */
+  onSaved?: (card: LearningCardItem) => void;
 }) {
   const { currentUser } = useBridge();
   const [classLesson, setClassLesson] = useState<string>(() =>
@@ -151,8 +152,12 @@ export function LearningCardModal({
     const record = learningCardCreatePayloadToBackend(payload, authorUserId);
     try {
       await getDataLayer().learningCards.put(record);
-      onSaved?.();
-      onClose();
+      const item = learningCardBackendToItem(record);
+      if (onSaved) {
+        onSaved(item);
+      } else {
+        onClose();
+      }
     } catch (e) {
       console.error('[LearningCard] failed to persist', e, record);
     }

@@ -3,14 +3,10 @@ import {
   LEARNING_CARD_SCHEMA_VERSION,
   type LearningCardBackend,
 } from '../entity/learning-card-backend';
-import {
-  STUDENT_MOOD_KINDS,
-  STUDENT_MOOD_SCHEMA_VERSION,
-  type StudentMoodBackend,
-} from '../entity/student-mood-backend';
+import { STUDENT_MOOD_SCHEMA_VERSION, type StudentMoodBackend } from '../entity/student-mood-backend';
 import type { UserBackend, UserRole } from '../entity/user-backend';
 import { normalizeLearningCardBackend } from '../learning-card-mappers';
-import { normalizeStudentMoodBackend } from '../student-mood-mappers';
+import { normalizeStudentMoodBackend, type RawStudentMood } from '../student-mood-mappers';
 
 export const BRIDGE_INDEXEDDB_SNAPSHOT_VERSION = 1 as const;
 
@@ -36,16 +32,17 @@ function isLearningCardRow(v: unknown): v is LearningCardBackend {
   );
 }
 
-function isStudentMoodRow(v: unknown): v is StudentMoodBackend {
+/** Import may include v4 rows or legacy mood strings; `normalizeStudentMoodBackend` upgrades. */
+function isStudentMoodImportRow(v: unknown): v is StudentMoodBackend {
   if (!isRecord(v)) return false;
+  const sv = v.schemaVersion;
+  if (sv !== 4 && sv !== STUDENT_MOOD_SCHEMA_VERSION) return false;
   return (
     typeof v.id === 'string' &&
-    v.schemaVersion === STUDENT_MOOD_SCHEMA_VERSION &&
     typeof v.studentId === 'string' &&
     typeof v.localDate === 'string' &&
     typeof v.pleasant === 'number' &&
     typeof v.mood === 'string' &&
-    (STUDENT_MOOD_KINDS as readonly string[]).includes(v.mood) &&
     typeof v.note === 'string' &&
     typeof v.createdAt === 'string' &&
     typeof v.updatedAt === 'string'
@@ -62,7 +59,6 @@ function isLegacyStudentMoodRowV3(v: unknown): boolean {
     typeof v.localDate === 'string' &&
     typeof v.pleasant === 'number' &&
     typeof v.mood === 'string' &&
-    (STUDENT_MOOD_KINDS as readonly string[]).includes(v.mood) &&
     typeof v.note === 'string' &&
     typeof v.authorUserId === 'string' &&
     typeof v.createdAt === 'string' &&
@@ -71,12 +67,14 @@ function isLegacyStudentMoodRowV3(v: unknown): boolean {
 }
 
 function parseStudentMoodImportRow(row: unknown, index: number): StudentMoodBackend {
-  if (isStudentMoodRow(row)) return row;
+  if (isStudentMoodImportRow(row)) {
+    return normalizeStudentMoodBackend(row as RawStudentMood);
+  }
   if (isLegacyStudentMoodRowV3(row)) {
-    return normalizeStudentMoodBackend(row);
+    return normalizeStudentMoodBackend(row as RawStudentMood);
   }
   throw new Error(
-    `Invalid studentMoods[${index}]: expected schema v${STUDENT_MOOD_SCHEMA_VERSION} (or legacy v3 with authorUserId).`,
+    `Invalid studentMoods[${index}]: expected schema v4/v${STUDENT_MOOD_SCHEMA_VERSION} (or legacy v3 with authorUserId).`,
   );
 }
 

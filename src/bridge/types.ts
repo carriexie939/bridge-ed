@@ -11,12 +11,6 @@ export interface InboxItem {
   kind: InboxKind;
 }
 
-export interface ThreadMessage {
-  who: string;
-  type: 'in' | 'out';
-  text: string;
-}
-
 /** Parent dashboard — children linked to mood check-ins (demo roster). */
 export type ParentMoodChildProfile = {
   studentId: string;
@@ -45,6 +39,15 @@ export interface LearningCardItem {
   threadId: string;
   /** Teacher-selected tonight tasks (3 fixed presets), from persisted card. */
   tonightActions: LearningCardTonightAction[];
+}
+
+export interface ThreadMessage {
+  who: string;
+  type: 'in' | 'out';
+  /** Plain text; optional when `learningCard` is set (chat may render the card instead). */
+  text: string;
+  /** Rich learning card payload for parent Chat (teacher → parent). */
+  learningCard?: LearningCardItem;
 }
 
 /** Short chip labels for Knowledge / compact UI. */
@@ -106,7 +109,7 @@ export interface ScheduleDay {
 
 export type ModalState =
   | { type: 'none' }
-  | { type: 'generic'; title: string; body: string }
+  | { type: 'generic'; title: string; body: string; headline?: string }
   | { type: 'book' }
   | { type: 'broadcast' }
   | { type: 'report' }

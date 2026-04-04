@@ -291,13 +291,13 @@ export const PARENT_DASH_SCHEDULE: ScheduleDay[] = [
 
 /** Demo week row — emoji/label come from `studentMoodKindEmoji` / `studentMoodKindLabel` per `kind`. */
 export const PARENT_DASH_MOOD: { day: string; kind: StudentMoodKind }[] = [
-  { day: 'Mon', kind: 'okay' },
-  { day: 'Tue', kind: 'happy' },
+  { day: 'Mon', kind: 'pleasant' },
+  { day: 'Tue', kind: 'very_pleasant' },
   { day: 'Wed', kind: 'neutral' },
-  { day: 'Thu', kind: 'tired' },
-  { day: 'Fri', kind: 'excited' },
-  { day: 'Sat', kind: 'excited' },
-  { day: 'Sun', kind: 'excited' },
+  { day: 'Thu', kind: 'very_unpleasant' },
+  { day: 'Fri', kind: 'very_pleasant' },
+  { day: 'Sat', kind: 'very_pleasant' },
+  { day: 'Sun', kind: 'very_pleasant' },
 ];
 
 export const ROLE_COPY: Record<
@@ -317,7 +317,7 @@ export const ROLE_COPY: Record<
     chat: 'Class notices and messages from your teacher (demo).',
     knowledge:
       'Pick a class learning card and chat with BridgeEd AI about that topic—practice ideas and quick explanations.',
-    mood: 'Move the slider from very unpleasant to very pleasant, then tap Next to save your check-in.',
+    mood: 'Log how you feel, what influenced your mood, and an optional note—saved for your weekly snapshot.',
   },
   teacher: {
     dashboard:

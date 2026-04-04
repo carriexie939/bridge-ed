@@ -1,19 +1,41 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Check, ListChecks } from 'lucide-react';
 import { useBridge } from '@/bridge/BridgeContext';
 import { DEMO_PARENT_USER_ID } from '@/bridge/mockData';
 import { MOCK_PRACTICE_AI_REPLY } from '@/bridge/knowledge-practice-mock';
 import {
   LEARNING_CARD_TONIGHT_PRESET_SHORT,
+  LEARNING_CARD_TONIGHT_PRESET_LABELS,
   type LearningCardItem,
   type LearningCardTonightActionPreset,
 } from '@/bridge/types';
 import { Markdown } from '@/bridge/components/Markdown';
 import { Button } from '@/bridge/components/ui/Button';
 import { Composer } from '@/bridge/components/ui/Composer';
+import { KnowledgeParentEmptyExample } from '@/bridge/components/KnowledgeParentEmptyExample';
 import { PanelHeader } from '@/bridge/components/ui/PanelHeader';
 import { cx } from '@/bridge/cx';
 import { getDataLayer } from '@/data';
 import { learningCardBackendToItem } from '@/data/learning-card-mappers';
+
+const LC_COMPLETION_LS = 'bridge-ed:knowledge-lc-done:';
+
+function readLcCompletion(threadId: string): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return localStorage.getItem(`${LC_COMPLETION_LS}${threadId}`) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeLcCompletion(threadId: string, done: boolean) {
+  try {
+    localStorage.setItem(`${LC_COMPLETION_LS}${threadId}`, done ? '1' : '0');
+  } catch {
+    /* ignore */
+  }
+}
 
 /**
  * Subject line from `learningCardBackendToItem` is often `G9 · Math` — we show **subject only** (drop grade).
@@ -107,6 +129,7 @@ export function KnowledgePanel({ active }: { active: boolean }) {
   const [input, setInput] = useState('');
   const [practiceBusy, setPracticeBusy] = useState(false);
   const [cards, setCards] = useState<LearningCardItem[]>([]);
+  const [completionDone, setCompletionDone] = useState(false);
   const practiceReplyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const canUseKnowledge = role === 'parent' || role === 'student';
@@ -167,7 +190,19 @@ export function KnowledgePanel({ active }: { active: boolean }) {
       : items[0]?.id;
   const current = items.find((i) => i.id === threadId);
   const currentCard = threadId ? cards.find((c) => c.threadId === threadId) : undefined;
+  const includedSteps = useMemo(
+    () => currentCard?.tonightActions.filter((a) => a.include) ?? [],
+    [currentCard],
+  );
   const msgs = threadId ? knowledgeThreads[threadId] ?? [] : [];
+
+  useEffect(() => {
+    if (!threadId) {
+      setCompletionDone(false);
+      return;
+    }
+    setCompletionDone(readLcCompletion(threadId));
+  }, [threadId]);
 
   useEffect(() => {
     if (!active || !threadId) return;
@@ -227,6 +262,8 @@ export function KnowledgePanel({ active }: { active: boolean }) {
       ? 'No learning cards yet. When your teacher sends a card to your class, it will show up here.'
       : 'No learning cards yet. Open the dashboard to see cards your teacher shared.';
 
+  const showParentEmptyExample = role === 'parent' && items.length === 0;
+
   return (
     <section
       className={cx('panel', 'panel--knowledge', active && 'is-visible')}
@@ -245,28 +282,32 @@ export function KnowledgePanel({ active }: { active: boolean }) {
       />
 
       <div className="chat-layout chat-layout--rounded">
-        <div className="inbox" id="knowledge-inbox-list">
-          {!items.length ? (
-            <p className="panel__hint" style={{ padding: '1rem' }}>
-              {emptyHint}
-            </p>
-          ) : (
-            items.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className={cx('inbox-item', 'inbox-item--knowledge', item.id === threadId && 'is-active')}
-                data-id={item.id}
-                onClick={() => setSelectedKnowledgeThreadId(item.id)}
-              >
-                <div className="inbox-item__title">{item.title}</div>
-                <KnowledgeCardLabels card={{ subject: item.subject, status: item.status }} />
-                <div className="inbox-item__meta">{item.date}</div>
-              </button>
-            ))
-          )}
-        </div>
-        <div className="thread-pane">
+        {showParentEmptyExample ? (
+          <KnowledgeParentEmptyExample />
+        ) : (
+          <>
+            <div className="inbox" id="knowledge-inbox-list">
+              {!items.length ? (
+                <p className="panel__hint" style={{ padding: '1rem' }}>
+                  {emptyHint}
+                </p>
+              ) : (
+                items.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={cx('inbox-item', 'inbox-item--knowledge', item.id === threadId && 'is-active')}
+                    data-id={item.id}
+                    onClick={() => setSelectedKnowledgeThreadId(item.id)}
+                  >
+                    <div className="inbox-item__title">{item.title}</div>
+                    <KnowledgeCardLabels card={{ subject: item.subject, status: item.status }} />
+                    <div className="inbox-item__meta">{item.date}</div>
+                  </button>
+                ))
+              )}
+            </div>
+            <div className="thread-pane">
           <div className="thread-header thread-header--knowledge">
             <div className="thread-header__main">
               <h3 className="thread-title" id="knowledge-thread-title">
@@ -298,6 +339,60 @@ export function KnowledgePanel({ active }: { active: boolean }) {
               ) : null}
             </div>
           </div>
+
+          {currentCard ? (
+            <div className="knowledge-lc-detail">
+              <section className="knowledge-lc-detail__block" aria-labelledby="knowledge-steps-heading">
+                <h4 id="knowledge-steps-heading" className="knowledge-lc-detail__title">
+                  <ListChecks className="knowledge-lc-detail__title-icon" strokeWidth={2} size={16} aria-hidden />
+                  Steps to mastery
+                </h4>
+                {includedSteps.length === 0 ? (
+                  <p className="knowledge-lc-detail__empty">No suggested steps on this card.</p>
+                ) : (
+                  <ul className="knowledge-lc-detail__steps">
+                    {includedSteps.map((action) => {
+                      const copy = LEARNING_CARD_TONIGHT_PRESET_LABELS[action.preset];
+                      return (
+                        <li key={action.preset} className="knowledge-lc-detail__step">
+                          <span className="knowledge-lc-detail__step-title">{copy.title}</span>
+                          <span className="knowledge-lc-detail__step-desc">{copy.description}</span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </section>
+
+              <section className="knowledge-lc-detail__block" aria-labelledby="knowledge-status-heading">
+                <h4 id="knowledge-status-heading" className="knowledge-lc-detail__status-heading">
+                  Status
+                </h4>
+                <button
+                  type="button"
+                  className="knowledge-lc-completion"
+                  disabled={!threadId}
+                  aria-pressed={completionDone}
+                  onClick={() => {
+                    if (!threadId) return;
+                    const next = !completionDone;
+                    setCompletionDone(next);
+                    writeLcCompletion(threadId, next);
+                  }}
+                >
+                  <span
+                    className="knowledge-lc-completion__circle"
+                    data-done={completionDone ? 'true' : undefined}
+                    aria-hidden
+                  >
+                    {completionDone ? <Check className="knowledge-lc-completion__check" strokeWidth={3} size={14} /> : null}
+                  </span>
+                  <span className="knowledge-lc-completion__label">Done</span>
+                </button>
+              </section>
+            </div>
+          ) : null}
+
           <div className="msg-thread" id="knowledge-msg-thread">
             {!msgs.length ? (
               <p className="panel__hint">Open this card from the dashboard to start the AI thread (demo).</p>
@@ -329,7 +424,9 @@ export function KnowledgePanel({ active }: { active: boolean }) {
               </Button>
             }
           />
-        </div>
+            </div>
+          </>
+        )}
       </div>
     </section>
   );

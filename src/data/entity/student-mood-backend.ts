@@ -4,11 +4,17 @@
  * Display name comes from `UserBackend` via `studentId`, not duplicated here.
  */
 
-/** Matches parent week mock labels — emoji is derived at render time, not stored. */
-export const STUDENT_MOOD_KINDS = ['okay', 'happy', 'neutral', 'tired', 'excited'] as const;
+/** Five-point spectrum (matches student check-in UI). */
+export const STUDENT_MOOD_KINDS = [
+  'very_unpleasant',
+  'unpleasant',
+  'neutral',
+  'pleasant',
+  'very_pleasant',
+] as const;
 export type StudentMoodKind = (typeof STUDENT_MOOD_KINDS)[number];
 
-export const STUDENT_MOOD_SCHEMA_VERSION = 4 as const;
+export const STUDENT_MOOD_SCHEMA_VERSION = 5 as const;
 
 export interface StudentMoodBackend {
   id: string;
@@ -24,7 +30,14 @@ export interface StudentMoodBackend {
   pleasant: number;
   mood: StudentMoodKind;
 
+  /** Free-form note (optional). */
   note: string;
+
+  /** Selected reason tags (`exam_results`, `teacher`, …). */
+  reasonTags: string[];
+
+  /** Text when `other` is in `reasonTags`. */
+  otherDetail: string;
 
   createdAt: string;
   updatedAt: string;

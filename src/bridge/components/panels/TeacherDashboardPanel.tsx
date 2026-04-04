@@ -60,8 +60,8 @@ export function TeacherDashboardPanel({ active, dashHint }: { active: boolean; d
       banner
       subtitle={
         <>
-          Write or generate a short report, then push it to <strong>students</strong>, <strong>parents</strong>, or
-          both.
+          Exam or mid-term summary: title, narrative summary, grade mix, key topics, and class roster trends — then push
+          to <strong>students</strong> and/or <strong>parents</strong>.
         </>
       }
       headerActions={
@@ -80,12 +80,7 @@ export function TeacherDashboardPanel({ active, dashHint }: { active: boolean; d
       titleColor="sky"
       subtitle="Concept cards for families: definitions, materials, and a simple plan."
       headerActions={
-        <Button
-          variant="secondary"
-          pill
-          id="btn-teacher-create-card"
-          onClick={() => openModal({ type: 'learningCard' })}
-        >
+        <Button variant="primary" pill id="btn-teacher-create-card" onClick={() => openModal({ type: 'learningCard' })}>
           Create card
         </Button>
       }

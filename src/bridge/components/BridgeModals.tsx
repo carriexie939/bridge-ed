@@ -1,9 +1,8 @@
-import { useEffect, useId, useState } from 'react';
-import { Checkbox } from 'react-aria-components';
+import { useEffect, useState } from 'react';
 import { useBridge } from '@/bridge/BridgeContext';
-import { REPORT_DRAFT_BODY, REPORT_DRAFT_TITLE } from '@/bridge/mockData';
-import type { LearningCardItem } from '@/bridge/types';
 import { LearningCardModal } from '@/bridge/components/LearningCardModal';
+import { ClassReportModal } from '@/bridge/components/ClassReportModal';
+import { TeacherLearningCardPreview } from '@/bridge/components/TeacherLearningCardPreview';
 import { Button } from '@/bridge/components/ui/Button';
 import { FieldSelect } from '@/bridge/components/ui/FieldSelect';
 import { FieldTextArea } from '@/bridge/components/ui/FieldTextArea';
@@ -84,41 +83,6 @@ function BookModal({ onClose }: { onClose: () => void }) {
   );
 }
 
-function TeacherCardPreviewTodoModal({
-  card,
-  onClose,
-  onContinue,
-}: {
-  card: LearningCardItem;
-  onClose: () => void;
-  onContinue: () => void;
-}) {
-  return (
-    <>
-      <div className="modal__header">
-        <h3 id="modal-teacher-card-preview-title" className="modal__title">
-          {card.title}
-        </h3>
-      </div>
-      <div className="modal__scroll">
-        <p className="modal__body" style={{ color: 'var(--text-muted)' }}>
-          TODO: Placeholder — content for this step is not decided yet.
-        </p>
-      </div>
-      <div className="modal__footer">
-        <div className="modal__actions">
-          <Button variant="text" type="button" onClick={onClose}>
-            Close
-          </Button>
-          <Button variant="primary" pill type="button" onClick={onContinue}>
-            Open parent view
-          </Button>
-        </div>
-      </div>
-    </>
-  );
-}
-
 function BroadcastModal({ onClose }: { onClose: () => void }) {
   const [success, setSuccess] = useState(false);
   const [bcTitle, setBcTitle] = useState('');
@@ -180,118 +144,8 @@ function BroadcastModal({ onClose }: { onClose: () => void }) {
   );
 }
 
-function ReportModal({
-  onClose,
-  pushTeacherReport,
-}: {
-  onClose: () => void;
-  pushTeacherReport: (title: string, body: string, toStudents: boolean, toParents: boolean) => void;
-}) {
-  const [title, setTitle] = useState('');
-  const [body, setBody] = useState('');
-  const [toStudents, setToStudents] = useState(true);
-  const [toParents, setToParents] = useState(true);
-  const [success, setSuccess] = useState(false);
-  const [audienceHint, setAudienceHint] = useState(false);
-  const audienceHintId = useId();
-
-  return (
-    <>
-      <div className="modal__header">
-        <h3 id="modal-report-title" className="modal__title">
-          Create &amp; push report
-        </h3>
-        <p className="modal__lede">
-          Recipients get a copy in <strong>Messages</strong>.
-        </p>
-      </div>
-      {!success ? (
-        <form
-          className="book-form"
-          id="form-report"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!toStudents && !toParents) {
-              setAudienceHint(true);
-              return;
-            }
-            setAudienceHint(false);
-            const t = title.trim() || 'Untitled report';
-            const b = body.trim() || '';
-            pushTeacherReport(t, b, toStudents, toParents);
-            setSuccess(true);
-          }}
-        >
-          <div className="modal__scroll">
-            <FieldTextInput
-              id="report-title"
-              label="Report title"
-              value={title}
-              onChange={setTitle}
-              isRequired
-              placeholder="e.g. Week 14 — class progress"
-            />
-            <FieldTextArea
-              id="report-body"
-              label="Report body"
-              value={body}
-              onChange={setBody}
-              rows={7}
-              isRequired
-              placeholder="Highlights, reminders, and optional next steps…"
-            />
-            <fieldset className="field field--audience">
-              <legend className="field__label">Push to</legend>
-              <div className="audience-chips">
-                <Checkbox isSelected={toStudents} onChange={setToStudents} className="audience-chip audience-chip--rac">
-                  <span>👨‍🎓 Students</span>
-                </Checkbox>
-                <Checkbox isSelected={toParents} onChange={setToParents} className="audience-chip audience-chip--rac">
-                  <span>👪 Parents</span>
-                </Checkbox>
-              </div>
-              <p className="field__hint" id={audienceHintId} role="alert" hidden={!audienceHint}>
-                Select at least one audience.
-              </p>
-            </fieldset>
-            <div className="report-actions">
-              <Button
-                variant="text"
-                type="button"
-                id="btn-report-draft"
-                onClick={() => {
-                  setTitle(REPORT_DRAFT_TITLE);
-                  setBody(REPORT_DRAFT_BODY);
-                }}
-              >
-                Generate draft (demo)
-              </Button>
-            </div>
-          </div>
-          <div className="modal__footer">
-            <div className="modal__actions">
-              <Button variant="text" type="button" onClick={onClose}>
-                Cancel
-              </Button>
-              <Button variant="primary" pill type="submit">
-                Push report
-              </Button>
-            </div>
-          </div>
-        </form>
-      ) : (
-        <div className="modal__scroll">
-          <p className="form-success" id="report-success" role="status" hidden={!success}>
-            Report pushed. Students and/or parents will see it under Chat.
-          </p>
-        </div>
-      )}
-    </>
-  );
-}
-
 export function BridgeModals() {
-  const { modal, closeModal, pushTeacherReport, bumpLearningCards, openKnowledgeFromCard } = useBridge();
+  const { modal, closeModal, pushTeacherReport, bumpLearningCards, openModal } = useBridge();
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -308,17 +162,31 @@ export function BridgeModals() {
   };
 
   if (modal.type === 'generic') {
+    const hasHeadline = modal.headline != null && modal.headline !== '';
     return (
       <div className="modal" id="modal-generic" role="dialog" aria-modal="true" aria-labelledby="modal-generic-title">
         <div className="modal__backdrop" onClick={onBackdropClose} aria-hidden="true" />
-        <div className="modal__box modal__box--rounded">
-          <div className="modal__header">
+        <div
+          className={
+            hasHeadline
+              ? 'modal__box modal__box--rounded modal__box--xlarge'
+              : 'modal__box modal__box--rounded'
+          }
+        >
+          <div className={hasHeadline ? 'modal__header modal__header--ruled' : 'modal__header'}>
             <h3 id="modal-generic-title" className="modal__title">
               {modal.title}
             </h3>
           </div>
-          <div className="modal__scroll">
-            <p className="modal__body">{modal.body}</p>
+          <div className={hasHeadline ? 'modal__scroll modal__scroll--generic-confirm' : 'modal__scroll'}>
+            {hasHeadline ? (
+              <>
+                <p className="modal__headline">{modal.headline}</p>
+                <p className="modal__body">{modal.body}</p>
+              </>
+            ) : (
+              <p className="modal__body">{modal.body}</p>
+            )}
           </div>
           <div className="modal__footer">
             <div className="modal__actions">
@@ -365,7 +233,13 @@ export function BridgeModals() {
       >
         <div className="modal__backdrop" onClick={onBackdropClose} aria-hidden="true" />
         <div className="modal__box modal__box--rounded modal__box--xlarge">
-          <LearningCardModal onClose={onBackdropClose} onSaved={bumpLearningCards} />
+          <LearningCardModal
+            onClose={onBackdropClose}
+            onSaved={(card) => {
+              bumpLearningCards();
+              openModal({ type: 'teacherCardPreviewTodo', card });
+            }}
+          />
         </div>
       </div>
     );
@@ -375,8 +249,8 @@ export function BridgeModals() {
     return (
       <div className="modal" id="modal-report" role="dialog" aria-modal="true" aria-labelledby="modal-report-title">
         <div className="modal__backdrop" onClick={onBackdropClose} aria-hidden="true" />
-        <div className="modal__box modal__box--rounded modal__box--wide">
-          <ReportModal onClose={onBackdropClose} pushTeacherReport={pushTeacherReport} />
+        <div className="modal__box modal__box--rounded modal__box--xlarge">
+          <ClassReportModal onClose={onBackdropClose} pushTeacherReport={pushTeacherReport} />
         </div>
       </div>
     );
@@ -393,15 +267,10 @@ export function BridgeModals() {
         aria-labelledby="modal-teacher-card-preview-title"
       >
         <div className="modal__backdrop" onClick={onBackdropClose} aria-hidden="true" />
-        <div className="modal__box modal__box--rounded">
-          <TeacherCardPreviewTodoModal
-            card={card}
-            onClose={onBackdropClose}
-            onContinue={() => {
-              onBackdropClose();
-              openKnowledgeFromCard(card);
-            }}
-          />
+        <div className="modal__box modal__box--rounded modal__box--learning-preview">
+          <div className="modal__scroll modal__scroll--learning-preview">
+            <TeacherLearningCardPreview card={card} onClose={onBackdropClose} />
+          </div>
         </div>
       </div>
     );
